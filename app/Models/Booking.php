@@ -14,6 +14,9 @@ class Booking extends Model
         'status' => BookingStatus::class,
         'start_date' => 'datetime',
         'end_date' => 'datetime',
+        'viewed_at' => 'datetime',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     public function user()
@@ -33,5 +36,31 @@ class Booking extends Model
                 return $this->user?->name ?? 'User Tidak Dikenal (Resign)';
             }
         );
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopeUnread($query)
+    {
+        return $query->whereNull('viewed_at')
+            ->whereNotNull('approved_at')
+            ->orWhereNull('viewed_at')
+            ->whereNotNull('rejected_at');
+    }
+
+    public function isUnread(): bool
+    {
+        return is_null($this->viewed_at) && 
+            ($this->status === BookingStatus::APPROVED || $this->status === BookingStatus::REJECTED);
+    }
+
+    public function markAsViewed(): void
+    {
+        if ($this->isUnread()) {
+            $this->update(['viewed_at' => now()]);
+        }
     }
 }
