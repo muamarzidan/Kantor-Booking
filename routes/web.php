@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/booking/{booking}/mark-viewed', [UserDashboardController::class, 'markAsViewed'])->name('booking.mark-viewed');
     Route::post('/bookings/mark-all-viewed', [UserDashboardController::class, 'markAllAsViewed'])->name('bookings.mark-all-viewed');
     Route::get('/booking/{booking}/export-pdf', [UserDashboardController::class, 'exportPdf'])->name('booking.export-pdf');
+    
+    // Calendar API Routes
+    Route::get('/api/calendar/bookings', [CalendarController::class, 'getBookings'])->name('calendar.bookings');
+    Route::get('/api/calendar/assets', [CalendarController::class, 'getAssets'])->name('calendar.assets');
     
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

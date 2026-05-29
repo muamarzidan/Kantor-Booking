@@ -18,43 +18,116 @@
         </div>
     </x-slot>
 
-    <div class="py-12" x-data="{ showModal: false, selectedAssetId: null, selectedAssetName: '', selectedAssetImage: '' }">
+    @push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        
+        .fc .fc-button-primary {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
+        }
+        .fc .fc-button-primary:hover {
+            background-color: #4338ca;
+            border-color: #4338ca;
+        }
+        .fc .fc-button-primary:not(:disabled).fc-button-active {
+            background-color: #4338ca;
+            border-color: #4338ca;
+        }
+        .fc-event {
+            cursor: pointer;
+        }
+    </style>
+    @endpush
+
+    <div class="pt-6" x-data="{ 
+        showModal: false, 
+        selectedAssetId: null, 
+        selectedAssetName: '', 
+        selectedAssetImage: '',
+        showCalendar: false,
+        showEventModal: false,
+        eventDetail: {}
+    }">
         <div class="mx-auto space-y-6 max-w-7xl sm:px-6 lg:px-8">
 
-            <!-- Alerts -->
+            <!-- Alerts with Auto-hide & Close Button -->
             @if (session('success'))
-                <div class="relative p-4 text-sm text-green-800 border-l-4 border-green-500 rounded-lg bg-green-50" role="alert">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                        </svg>
-                        <span class="font-medium">{{ session('success') }}</span>
+                <div x-data="{ show: true }" 
+                     x-init="setTimeout(() => show = false, 5000)"
+                     x-show="show"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 transform translate-y-0"
+                     x-transition:leave-end="opacity-0 transform -translate-y-2"
+                     class="relative p-4 text-sm text-green-800 border-l-4 border-green-500 rounded-lg bg-green-50" 
+                     role="alert">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="font-medium">{{ session('success') }}</span>
+                        </div>
+                        <button @click="show = false" class="text-green-600 transition hover:text-green-800 focus:outline-none">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             @endif
 
             @if (session('error'))
-                <div class="relative p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" role="alert">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-                        </svg>
-                        <span class="font-medium">{{ session('error') }}</span>
+                <div x-data="{ show: true }" 
+                     x-init="setTimeout(() => show = false, 5000)"
+                     x-show="show"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 transform translate-y-0"
+                     x-transition:leave-end="opacity-0 transform -translate-y-2"
+                     class="relative p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" 
+                     role="alert">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="font-medium">{{ session('error') }}</span>
+                        </div>
+                        <button @click="show = false" class="text-red-600 transition hover:text-red-800 focus:outline-none">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" role="alert">
-                    <div class="flex items-start gap-3">
-                        <svg class="w-5 h-5 mt-0.5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-                        </svg>
-                        <ul class="pl-5 space-y-1 list-disc">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                <div x-data="{ show: true }" 
+                     x-init="setTimeout(() => show = false, 5000)"
+                     x-show="show"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 transform translate-y-0"
+                     x-transition:leave-end="opacity-0 transform -translate-y-2"
+                     class="p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" 
+                     role="alert">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <svg class="w-5 h-5 mt-0.5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                            </svg>
+                            <ul class="pl-5 space-y-1 list-disc">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <button @click="show = false" class="text-red-600 transition hover:text-red-800 focus:outline-none">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             @endif
@@ -85,47 +158,307 @@
             </div>
             @endif
 
-            <!-- Available Assets Section -->
-            <div class="overflow-hidden bg-white shadow sm:rounded-lg">
-                <div class="px-6 py-5 border-b border-gray-200">
-                    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <!-- Event Detail Modal (Filament Style) -->
+            <div x-show="showEventModal" 
+                 x-cloak
+                 @click.away="showEventModal = false"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+                 style="background-color: rgba(0, 0, 0, 0.5);"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0">
+                <div @click.stop 
+                     class="relative w-full max-w-md bg-white shadow-2xl rounded-xl"
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 transform scale-95"
+                     x-transition:enter-end="opacity-100 transform scale-100"
+                     x-transition:leave="transition ease-in duration-200"
+                     x-transition:leave-start="opacity-100 transform scale-100"
+                     x-transition:leave-end="opacity-0 transform scale-95">
+                    
+                    <!-- Modal Header -->
+                    <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Detail Booking</h3>
+                        <button @click="showEventModal = false" 
+                                class="text-gray-400 transition hover:text-gray-600 focus:outline-none">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 space-y-4">
                         <div>
-                            <h3 class="text-lg font-medium leading-6 text-gray-900">Katalog Aset Tersedia</h3>
-                            <p class="mt-1 text-sm text-gray-500">Pilih aset yang ingin Anda pinjam untuk keperluan kantor</p>
+                            <h4 class="mb-1 text-xl font-bold text-gray-900" x-text="eventDetail.asset_name"></h4>
+                            <p class="text-sm text-gray-500">Informasi lengkap peminjaman aset</p>
                         </div>
 
-                        <!-- Search & Filter -->
-                        <div class="flex flex-col gap-2 sm:flex-row">
-                            <form method="GET" class="flex gap-2">
-                                <input type="text" name="search" value="{{ request('search') }}" 
-                                    placeholder="Cari aset..." 
-                                    class="px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
-                                <select name="asset_type" class="px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
-                                    <option value="">Semua Tipe</option>
-                                    @foreach($assetTypes as $type)
-                                        <option value="{{ $type->value }}" {{ request('asset_type') == $type->value ? 'selected' : '' }}>
-                                            {{ $type->getLabel() }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <button type="submit" class="px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-lg hover:bg-indigo-700">
-                                    Filter
-                                </button>
-                                @if(request('search') || request('asset_type'))
-                                    <a href="{{ route('dashboard') }}" class="px-4 py-2 text-sm font-medium text-gray-700 transition border border-gray-300 rounded-lg hover:bg-gray-50">
-                                        Reset
-                                    </a>
-                                @endif
-                            </form>
+                        <div class="space-y-3">
+                            <!-- Peminjam -->
+                            <div class="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
+                                <div class="flex items-center justify-center w-10 h-10 bg-indigo-100 rounded-lg shrink-0">
+                                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Peminjam</p>
+                                    <p class="text-sm font-semibold text-gray-900" x-text="eventDetail.user_name"></p>
+                                </div>
+                            </div>
+
+                            <!-- Tanggal -->
+                            <div class="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
+                                <div class="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-lg shrink-0">
+                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Periode Peminjaman</p>
+                                    <p class="text-sm font-semibold text-gray-900" x-text="eventDetail.date_range"></p>
+                                </div>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
+                                <div class="flex items-center justify-center w-10 h-10 bg-green-100 rounded-lg shrink-0">
+                                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Status</p>
+                                    <p class="text-sm font-semibold" x-text="eventDetail.status"
+                                       :class="{
+                                           'text-gray-600': eventDetail.status === 'Menunggu Persetujuan',
+                                           'text-blue-600': eventDetail.status === 'Disetujui',
+                                           'text-green-600': eventDetail.status === 'Sudah Dikembalikan',
+                                           'text-red-600': eventDetail.status === 'Ditolak'
+                                       }"></p>
+                                </div>
+                            </div>
+
+                            <!-- Keperluan -->
+                            <div x-show="eventDetail.reason" class="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
+                                <div class="flex items-center justify-center w-10 h-10 bg-purple-100 rounded-lg shrink-0">
+                                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Keperluan</p>
+                                    <p class="text-sm text-gray-900" x-text="eventDetail.reason"></p>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
+                        <button @click="showEventModal = false" 
+                                class="px-4 py-2 text-sm font-medium text-gray-700 transition bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar View Section -->
+            <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center justify-center w-10 h-10 bg-indigo-100 rounded-lg">
+                                <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-medium text-gray-900">Kalender Ketersediaan Aset</h3>
+                                <p class="text-sm text-gray-500">Lihat jadwal booking untuk menghindari konflik waktu</p>
+                            </div>
+                        </div>
+                        <button @click="showCalendar = !showCalendar" 
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-lg hover:bg-indigo-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <span x-text="showCalendar ? 'Sembunyikan' : 'Tampilkan'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="showCalendar" 
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 transform -translate-y-2"
+                    x-transition:enter-end="opacity-100 transform translate-y-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100 transform translate-y-0"
+                    x-transition:leave-end="opacity-0 transform -translate-y-2"
+                    class="p-6"
+                    style="display: none;">
+                    
+                    <div class="mb-4">
+                        <label class="block mb-2 text-sm font-medium text-gray-700">Filter per Aset (opsional)</label>
+                        <select id="assetFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg sm:w-64 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="">Semua Aset</option>
+                        </select>
+                    </div>
+
+                    <div class="p-4 mb-4 border border-blue-200 rounded-lg bg-blue-50">
+                        <div class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                            </svg>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-blue-900">Kode Warna</p>
+                                <div class="flex flex-wrap gap-3 mt-2">
+                                    <span class="inline-flex items-center gap-2 text-xs">
+                                        <span class="w-3 h-3 bg-gray-500 rounded"></span>
+                                        <span class="text-gray-700">Menunggu Persetujuan</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-2 text-xs">
+                                        <span class="w-3 h-3 bg-blue-500 rounded"></span>
+                                        <span class="text-gray-700">Disetujui</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-2 text-xs">
+                                        <span class="w-3 h-3 bg-green-500 rounded"></span>
+                                        <span class="text-gray-700">Sudah Dikembalikan</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="calendar" class="bg-white rounded-lg"></div>
+                </div>
+            </div>
+            {{-- Main Content --}}
+            <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="px-6 py-5 border-b border-gray-200">
+                    <div class="flex flex-col gap-4">
+                        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                            <div>
+                                <h3 class="text-lg font-medium leading-6 text-gray-900">Katalog Aset</h3>
+                                <p class="mt-1 text-sm text-gray-500">Pilih aset yang ingin Anda pinjam untuk keperluan kantor</p>
+                            </div>
+                        </div>
+                        <form method="GET" class="space-y-4" x-data="{ showAdvanced: false, showDateRange: '{{ request('availability') }}' === 'available_range' }">
+                            <div class="flex justify-between w-full gap-2">
+                                <input type="text" 
+                                    name="search" 
+                                    value="{{ request('search') }}" 
+                                    placeholder="Cari berdasarkan nama atau serial number..." 
+                                    class="w-full max-w-[300px] px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <div class="flex items-end justify-end w-full gap-2">
+                                    <select name="asset_type" class="px-4 py-2 text-sm border border-gray-300 rounded-lg cursor-pointer focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                        <option value="">Semua Tipe</option>
+                                        @foreach($assetTypes as $type)
+                                            <option value="{{ $type->value }}" {{ request('asset_type') == $type->value ? 'selected' : '' }}>
+                                                {{ $type->getLabel() }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <select name="availability" 
+                                        class="px-4 py-2 text-sm border border-gray-300 rounded-lg cursor-pointer focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                        @change="showDateRange = $event.target.value === 'available_range'">
+                                        <option value="all" {{ request('availability') == 'all' ? 'selected' : '' }}>Semua Status</option>
+                                        <option value="available_now" {{ request('availability') == 'available_now' ? 'selected' : '' }}>Tersedia Sekarang</option>
+                                        <option value="available_range" {{ request('availability') == 'available_range' ? 'selected' : '' }}>Tersedia di Rentang Tanggal</option>
+                                        <option value="borrowed" {{ request('availability') == 'borrowed' ? 'selected' : '' }}>Sedang Dipinjam</option>
+                                        <option value="maintenance" {{ request('availability') == 'maintenance' ? 'selected' : '' }}>Dalam Perbaikan</option>
+                                    </select>
+                                    <select name="sort_by" class="px-4 py-2 text-sm border border-gray-300 rounded-lg cursor-pointer focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                        <option value="latest" {{ request('sort_by', 'latest') == 'latest' ? 'selected' : '' }}>Terbaru</option>
+                                        <option value="oldest" {{ request('sort_by') == 'oldest' ? 'selected' : '' }}>Terlama</option>
+                                        <option value="name_asc" {{ request('sort_by') == 'name_asc' ? 'selected' : '' }}>Nama A-Z</option>
+                                        <option value="name_desc" {{ request('sort_by') == 'name_desc' ? 'selected' : '' }}>Nama Z-A</option>
+                                    </select>
+                                    <div class="flex gap-1 ml-2">                                        
+                                        <button type="submit" class="px-5 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-lg hover:bg-indigo-700 whitespace-nowrap">
+                                            Terapkan
+                                        </button>
+                                        @if(request()->hasAny(['search', 'asset_type', 'availability', 'sort_by', 'available_from', 'available_to']))
+                                            <a href="{{ route('dashboard') }}" class="px-4 py-2 text-sm font-medium text-gray-700 transition border border-gray-300 rounded-lg hover:bg-gray-50 whitespace-nowrap">
+                                                Reset
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            <div x-show="showDateRange" 
+                                x-transition:enter="transition ease-out duration-200"
+                                x-transition:enter-start="opacity-0 -translate-y-2"
+                                x-transition:enter-end="opacity-100 translate-y-0"
+                                class="flex flex-wrap gap-2 p-4 border border-indigo-200 rounded-lg bg-indigo-50">
+                                <div class="flex items-center gap-2">
+                                    <label class="text-sm font-medium text-gray-700 whitespace-nowrap">Dari Tanggal:</label>
+                                    <input type="date" 
+                                        name="available_from" 
+                                        value="{{ request('available_from') }}"
+                                        class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="text-sm font-medium text-gray-700 whitespace-nowrap">Sampai Tanggal:</label>
+                                    <input type="date" 
+                                        name="available_to" 
+                                        value="{{ request('available_to') }}"
+                                        class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                </div>
+                            </div>
+                        </form>
                     </div>
                 </div>
 
                 <div class="p-6">
-                   <div class="grid grid-cols-1 gap-6 md:grid-cols-4 lg:grid-cols-4">
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-4 lg:grid-cols-4">
                         @forelse ($assets as $asset)
                             <div class="relative flex flex-col overflow-hidden transition-all duration-200 border border-gray-200 group rounded-xl hover:shadow-lg hover:-translate-y-1">
-                                <!-- Asset Image -->
+                                @php
+                                    $isAvailableNow = $asset->isAvailableNow();
+                                    $upcomingBooking = $asset->upcomingBookings()->first();
+                                    $activeBooking = $asset->activeBooking;
+                                @endphp
+                                
+                                <div class="absolute z-10 top-3 left-3">
+                                    @if($asset->status->value === 'maintenance')
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-yellow-800 bg-yellow-100 border border-yellow-300 rounded-full shadow-md">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Perbaikan
+                                        </span>
+                                    @elseif(!$isAvailableNow)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-800 bg-red-100 border border-red-300 rounded-full shadow-md">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Sedang Dipinjam
+                                        </span>
+                                    @elseif($upcomingBooking)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-800 bg-blue-100 border border-blue-300 rounded-full shadow-md">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Ada Booking
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-green-800 bg-green-100 border border-green-300 rounded-full shadow-md">
+                                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                            </svg>
+                                            Tersedia
+                                        </span>
+                                    @endif
+                                </div>
+
                                 <div class="relative overflow-hidden bg-gray-100 aspect-video">
                                     <img src="{{ $asset->image ? asset('storage/' . $asset->image) : 'https://placehold.co/600x400/e5e7eb/6b7280?text=No+Image' }}"
                                         alt="{{ $asset->name }}" 
@@ -137,21 +470,32 @@
                                     </div>
                                 </div>
 
-                                <!-- Asset Info -->
                                 <div class="flex flex-col justify-between flex-1 p-5">
                                     <div>
-                                        <h4 class="mb-2 text-lg font-bold text-gray-900">{{ $asset->name }}</h4>
                                         @if($asset->serial_number)
-                                            <p class="mb-2 text-xs text-gray-500">SN: {{ $asset->serial_number }}</p>
+                                            <p class="mb-1 text-xs text-gray-500">SN: {{ $asset->serial_number }}</p>
                                         @endif
-                                        <p class="mb-4 text-sm text-gray-600 line-clamp-2">
-                                            {{ $asset->description ?? 'Tidak ada deskripsi tersedia.' }}
-                                        </p>
+                                        <h4 class="mb-2 text-base font-bold text-gray-900">{{ $asset->name }}</h4>
+                                        @if(!$isAvailableNow && $activeBooking)
+                                            <div class="p-2 mb-3 border border-red-200 rounded-lg bg-red-50">
+                                                <p class="text-xs text-red-700">
+                                                    <span class="font-semibold">Tersedia kembali:</span><br>
+                                                    {{ $activeBooking->end_date->addDay()->format('d M Y') }}
+                                                </p>
+                                            </div>
+                                        @elseif($upcomingBooking)
+                                            <div class="p-2 mb-3 border border-blue-200 rounded-lg bg-blue-50">
+                                                <p class="text-xs text-blue-700">
+                                                    <span class="font-semibold">Booking berikutnya:</span><br>
+                                                    {{ $upcomingBooking->start_date->format('d M Y') }}
+                                                </p>
+                                            </div>
+                                        @endif
                                     </div>
 
                                     <button
                                         @click="selectedAssetId = {{ $asset->id }}; selectedAssetName = '{{ addslashes($asset->name) }}'; selectedAssetImage = '{{ $asset->image ? asset('storage/' . $asset->image) : 'https://placehold.co/600x400/e5e7eb/6b7280?text=No+Image' }}'; showModal = true"
-                                        class="flex items-center justify-center w-full gap-2 px-4 py-3 font-semibold text-white transition-all duration-200 bg-indigo-600 rounded-lg hover:bg-indigo-700 group">
+                                        class="flex items-center justify-center w-full gap-2 px-4 py-2 font-semibold text-white transition-all duration-200 bg-indigo-600 rounded-lg hover:bg-indigo-700 group">
                                         <svg class="w-5 h-5 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                                         </svg>
@@ -464,4 +808,130 @@
         </div>
 
     </div>
+
+    @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let calendar;
+            let currentAssetFilter = '';
+
+            async function loadAssets() {
+                try {
+                    const response = await fetch('{{ route("calendar.assets") }}');
+                    const assets = await response.json();
+                    const select = document.getElementById('assetFilter');
+                    
+                    assets.forEach(asset => {
+                        const option = document.createElement('option');
+                        option.value = asset.id;
+                        option.textContent = `${asset.name} (${asset.type})`;
+                        select.appendChild(option);
+                    });
+
+                    select.addEventListener('change', function() {
+                        currentAssetFilter = this.value;
+                        if (calendar) {
+                            calendar.refetchEvents();
+                        }
+                    });
+                } catch (error) {
+                    console.error('Error loading assets:', error);
+                }
+            }
+
+            function initCalendar() {
+                const calendarEl = document.getElementById('calendar');
+                if (!calendarEl || calendar) return;
+
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek,listWeek'
+                    },
+                    locale: 'id',
+                    buttonText: {
+                        today: 'Hari Ini',
+                        month: 'Bulan',
+                        week: 'Minggu',
+                        list: 'Daftar'
+                    },
+                    events: function(info, successCallback, failureCallback) {
+                        const url = new URL('{{ route("calendar.bookings") }}', window.location.origin);
+                        if (currentAssetFilter) {
+                            url.searchParams.append('asset_id', currentAssetFilter);
+                        }
+
+                        fetch(url)
+                            .then(response => response.json())
+                            .then(data => successCallback(data))
+                            .catch(error => {
+                                console.error('Error loading events:', error);
+                                failureCallback(error);
+                            });
+                    },
+                    eventClick: function(info) {
+                        const props = info.event.extendedProps;
+                        const startDate = new Date(info.event.start).toLocaleDateString('id-ID', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                        });
+                        const endDate = new Date(info.event.end).toLocaleDateString('id-ID', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                        });
+                        
+                        // Set event detail data
+                        const component = Alpine.$data(document.querySelector('[x-data]'));
+                        component.eventDetail = {
+                            asset_name: props.asset_name || 'N/A',
+                            user_name: props.user_name || 'N/A',
+                            status: props.status || 'N/A',
+                            date_range: `${startDate} - ${endDate}`,
+                            reason: props.reason || ''
+                        };
+                        component.showEventModal = true;
+                    },
+                    eventDidMount: function(info) {
+                        info.el.title = `${info.event.extendedProps.asset_name} - ${info.event.extendedProps.user_name}`;
+                    }
+                });
+
+                calendar.render();
+            }
+
+            const calendarContainer = document.querySelector('[x-data]');
+            if (calendarContainer) {
+                const observer = new MutationObserver(function(mutations) {
+                    mutations.forEach(function(mutation) {
+                        if (mutation.attributeName === 'style' || mutation.attributeName === 'x-show') {
+                            const calendarSection = document.querySelector('#calendar').closest('[x-show]');
+                            if (calendarSection && calendarSection.style.display !== 'none') {
+                                setTimeout(() => {
+                                    initCalendar();
+                                }, 100);
+                            }
+                        }
+                    });
+                });
+
+                const calendarParent = document.querySelector('[x-show="showCalendar"]');
+                if (calendarParent) {
+                    observer.observe(calendarParent, { 
+                        attributes: true, 
+                        attributeOldValue: true 
+                    });
+                }
+            }
+
+            loadAssets();
+        });
+    </script>
+    @endpush
 </x-app-layout>

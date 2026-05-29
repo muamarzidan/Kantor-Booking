@@ -19,11 +19,12 @@ class UserDashboardController extends Controller
         $assetType = $request->get('asset_type');
         $statusFilter = $request->get('status');
         $search = $request->get('search');
+        $availabilityFilter = $request->get('availability');
+        $sortBy = $request->get('sort_by', 'latest');
+        $availableFrom = $request->get('available_from');
+        $availableTo = $request->get('available_to');
 
-        $assets = Asset::where('status', AssetStatus::AVAILABLE)
-            ->when($assetType, function ($query) use ($assetType) {
-                return $query->where('type', $assetType);
-            })
+        $assets = Asset::query()
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -31,7 +32,37 @@ class UserDashboardController extends Controller
                       ->orWhere('serial_number', 'like', "%{$search}%");
                 });
             })
-            ->latest()
+            ->when($assetType, function ($query) use ($assetType) {
+                return $query->where('type', $assetType);
+            })
+            ->when($availabilityFilter === 'available_now', function ($query) {
+                return $query->availableNow();
+            })
+            ->when($availabilityFilter === 'available_range' && $availableFrom && $availableTo, function ($query) use ($availableFrom, $availableTo) {
+                return $query->availableInRange($availableFrom, $availableTo);
+            })
+            ->when($availabilityFilter === 'maintenance', function ($query) {
+                return $query->where('status', AssetStatus::MAINTENANCE);
+            })
+            ->when($availabilityFilter === 'borrowed', function ($query) {
+                return $query->where('status', AssetStatus::BORROWED);
+            })
+            ->when(!$availabilityFilter || $availabilityFilter === 'all', function ($query) {
+                return $query->whereIn('status', [AssetStatus::AVAILABLE, AssetStatus::BORROWED]);
+            })
+            ->when($sortBy === 'name_asc', function ($query) {
+                return $query->orderBy('name', 'asc');
+            })
+            ->when($sortBy === 'name_desc', function ($query) {
+                return $query->orderBy('name', 'desc');
+            })
+            ->when($sortBy === 'latest', function ($query) {
+                return $query->latest();
+            })
+            ->when($sortBy === 'oldest', function ($query) {
+                return $query->oldest();
+            })
+            ->with(['activeBooking', 'upcomingBookings'])
             ->get();
 
         $myBookings = Booking::where('user_id', auth()->id())
