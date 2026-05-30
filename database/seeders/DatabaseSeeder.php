@@ -20,19 +20,15 @@ class DatabaseSeeder extends Seeder
     {
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // 1. Buat Role & Permission Dulu (Wajib urutan pertama)
         $roleAdmin = Role::create(['name' => 'Super Admin']);
         $roleStaff = Role::create(['name' => 'Staff']);
 
-        // 2. Jalankan AdminSeeder (User Andre)
         $this->call(AdminSeeder::class);
 
-        // 3. Buat User Staff Dummy (10 orang)
         User::factory(10)->create()->each(function ($user) {
             $user->assignRole('Staff');
         });
 
-        // 4. Buat Asset Dummy (20 barang)
         Asset::factory(20)->create();
     }
 }
