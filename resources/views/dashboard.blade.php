@@ -5,20 +5,31 @@
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
                 {{ __('Dashboard Peminjaman Aset') }}
             </h2>
-            @if ($unreadCount > 0)
-                <form action="{{ route('bookings.mark-all-viewed') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-lg hover:bg-indigo-700">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
-                            </path>
-                        </svg>
-                        Tandai Semua Dibaca
-                    </button>
-                </form>
-            @endif
+            <div class="flex items-center gap-3">
+                <a href="#my-bookings"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-indigo-700 transition border border-indigo-200 rounded-lg bg-indigo-50 hover:bg-indigo-100">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Lihat Pinjaman Saya
+                </a>
+                @if ($unreadCount > 0)
+                    <form action="{{ route('bookings.mark-all-viewed') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white transition bg-indigo-600 rounded-lg hover:bg-indigo-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                                </path>
+                            </svg>
+                            Tandai Semua Dibaca
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
     </x-slot>
 
@@ -58,7 +69,9 @@
         selectedAssetImage: '',
         showCalendar: false,
         showEventModal: false,
-        eventDetail: {}
+        eventDetail: {},
+        startDate: '',
+        endDate: ''
     }">
         <div class="mx-auto space-y-6 max-w-7xl sm:px-6 lg:px-8">
             <!-- Alerts with Auto-hide & Close Button -->
@@ -67,7 +80,7 @@
                     x-transition:leave="transition ease-in duration-300"
                     x-transition:leave-start="opacity-100 transform translate-y-0"
                     x-transition:leave-end="opacity-0 transform -translate-y-2"
-                    class="relative p-4 text-sm text-green-800 border-l-4 border-green-500 rounded-lg bg-green-50"
+                    class="relative p-4 mt-4 text-sm text-green-800 border-l-4 border-green-500 rounded-lg bg-green-50"
                     role="alert">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
@@ -94,7 +107,7 @@
                     x-transition:leave="transition ease-in duration-300"
                     x-transition:leave-start="opacity-100 transform translate-y-0"
                     x-transition:leave-end="opacity-0 transform -translate-y-2"
-                    class="relative p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50"
+                    class="relative p-4 mt-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50"
                     role="alert">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
@@ -121,7 +134,7 @@
                     x-transition:leave="transition ease-in duration-300"
                     x-transition:leave-start="opacity-100 transform translate-y-0"
                     x-transition:leave-end="opacity-0 transform -translate-y-2"
-                    class="p-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" role="alert">
+                    class="p-4 mt-4 text-sm text-red-800 border-l-4 border-red-500 rounded-lg bg-red-50" role="alert">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3">
                             <svg class="w-5 h-5 mt-0.5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
@@ -148,7 +161,7 @@
             @endif
             <!-- Notification Badge Alert -->
             @if ($unreadCount > 0)
-                <div class="p-4 border-l-4 border-yellow-500 rounded-lg bg-yellow-50">
+                <div class="p-4 mt-4 border-l-4 border-yellow-500 rounded-lg bg-yellow-50">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <div class="relative">
@@ -380,7 +393,7 @@
                     <div id="calendar" class="bg-white rounded-lg"></div>
                 </div>
             </div>
-            {{-- Main Content --}}
+            {{-- Main Data --}}
             <div class="overflow-hidden bg-white shadow sm:rounded-lg">
                 {{-- Filter --}}
                 <div class="px-6 py-5 border-b border-gray-200">
@@ -714,7 +727,7 @@
                                 </div>
 
                                 <div class="relative overflow-hidden bg-gray-100 aspect-video">
-                                    <img src="{{ $asset->image ? asset('storage/' . $asset->image) : 'https://placehold.co/600x400/e5e7eb/6b7280?text=No+Image' }}"
+                                    <img src="{{ $asset->image_url }}"
                                         alt="{{ $asset->name }}"
                                         class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110">
                                     <div class="absolute top-3 right-3">
@@ -749,7 +762,7 @@
                                     </div>
 
                                     <button
-                                        @click="selectedAssetId = {{ $asset->id }}; selectedAssetName = '{{ addslashes($asset->name) }}'; selectedAssetImage = '{{ $asset->image ? asset('storage/' . $asset->image) : 'https://placehold.co/600x400/e5e7eb/6b7280?text=No+Image' }}'; showModal = true"
+                                        @click="selectedAssetId = {{ $asset->id }}; selectedAssetName = '{{ addslashes($asset->name) }}'; selectedAssetImage = '{{ $asset->image_url }}'; startDate = ''; endDate = ''; showModal = true"
                                         class="flex items-center justify-center w-full gap-2 px-4 py-2 font-semibold text-white transition-all duration-200 bg-indigo-600 rounded-lg hover:bg-indigo-700 group">
                                         <svg class="w-5 h-5 transition-transform group-hover:scale-110" fill="none"
                                             stroke="currentColor" viewBox="0 0 24 24">
@@ -777,10 +790,15 @@
                             </div>
                         @endforelse
                     </div>
+                    @if ($assets->hasPages())
+                        <div class="mt-6">
+                            {{ $assets->onEachSide(1)->links() }}
+                        </div>
+                    @endif
                 </div>
             </div>
             <!-- My Bookings History -->
-            <div id="my-bookings" class="overflow-hidden bg-white shadow sm:rounded-lg">
+            <div id="my-bookings" class="mb-12 overflow-hidden bg-white shadow sm:rounded-lg">
                 <div class="px-6 py-5 border-b border-gray-200">
                     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div class="flex items-center gap-3">
@@ -931,16 +949,16 @@
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="flex items-center gap-3">
-                                            @if ($booking->asset->image)
-                                                <img src="{{ asset('storage/' . $booking->asset->image) }}"
+                                            @if ($booking->asset)
+                                                <img src="{{ $booking->asset->image_url }}"
                                                     alt="{{ $booking->asset->name }}"
                                                     class="object-cover w-10 h-10 rounded-lg">
                                             @endif
                                             <div>
-                                                <div class="font-medium text-gray-900">{{ $booking->asset->name }}
+                                                <div class="font-medium text-gray-900">{{ $booking->asset->name ?? 'Aset tidak tersedia' }}
                                                 </div>
                                                 <div class="text-xs text-gray-500">
-                                                    {{ $booking->asset->type->getLabel() }}</div>
+                                                    {{ $booking->asset?->type?->getLabel() ?? '-' }}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -1033,6 +1051,11 @@
                         </tbody>
                     </table>
                 </div>
+                @if ($myBookings->hasPages())
+                    <div class="px-6 py-4">
+                        {{ $myBookings->onEachSide(1)->fragment('my-bookings')->links() }}
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -1059,26 +1082,16 @@
 
                     <form action="{{ route('booking.store') }}" method="POST">
                         @csrf
-                        <input type="hidden" name="asset_id" x-bind:value="selectedAssetId">
+                        <input type="hidden" name="asset_id" x-bind:value="selectedAssetId" required>
 
                         <div class="px-6 pt-6 pb-4 bg-white">
                             <div class="flex items-start justify-between mb-6">
-                                <div class="flex items-center gap-4">
-                                    <div class="flex items-center justify-center w-12 h-12 bg-indigo-100 rounded-xl">
-                                        <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
-                                            </path>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h3 class="text-xl font-bold leading-6 text-gray-900" id="modal-title">
-                                            Form Peminjaman Aset
-                                        </h3>
-                                        <p class="mt-1 text-sm text-gray-500">Isi form berikut untuk mengajukan
-                                            peminjaman</p>
-                                    </div>
+                                <div class="flex flex-col">
+                                    <h3 class="text-xl font-bold leading-6 text-gray-900" id="modal-title">
+                                        Form Peminjaman Aset
+                                    </h3>
+                                    <p class="text-sm text-gray-500">Isi form berikut untuk mengajukan
+                                        peminjaman</p>
                                 </div>
                                 <button type="button" @click="showModal = false"
                                     class="text-gray-400 transition hover:text-gray-600">
@@ -1091,7 +1104,7 @@
 
                             <!-- Selected Asset Preview -->
                             <div
-                                class="p-4 mb-6 border-2 border-indigo-100 rounded-xl bg-gradient-to-r from-indigo-50 to-purple-50">
+                                class="p-4 mb-6 border-2 border-indigo-100 rounded-xl bg-indigo-50">
                                 <div class="flex items-center gap-4">
                                     <img :src="selectedAssetImage" :alt="selectedAssetName"
                                         class="object-cover w-20 h-20 border-2 border-white rounded-lg shadow-md">
@@ -1118,7 +1131,9 @@
                                             </span>
                                         </label>
                                         <input type="date" name="start_date" required
+                                            x-model="startDate"
                                             min="{{ now()->format('Y-m-d') }}"
+                                            :max="endDate || null"
                                             class="block w-full px-4 py-3 transition border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
                                     </div>
                                     <div>
@@ -1135,7 +1150,8 @@
                                             </span>
                                         </label>
                                         <input type="date" name="end_date" required
-                                            min="{{ now()->format('Y-m-d') }}"
+                                            x-model="endDate"
+                                            :min="startDate || '{{ now()->format('Y-m-d') }}'"
                                             class="block w-full px-4 py-3 transition border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
                                     </div>
                                 </div>
@@ -1162,16 +1178,16 @@
 
                         <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 sm:rounded-b-2xl">
                             <button type="button" @click="showModal = false"
-                                class="inline-flex justify-center px-6 py-3 text-base font-medium text-gray-700 transition bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                class="inline-flex justify-center px-5 py-2 text-base font-medium text-gray-700 transition bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                                 Batal
                             </button>
                             <button type="submit"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3 text-base font-medium text-white transition rounded-lg shadow-sm bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2 text-base font-medium text-white transition bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                Kirim Pengajuan
+                                <svg class="w-4 h-4 rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                                 </svg>
-                                Kirim Pengajuan
                             </button>
                         </div>
                     </form>

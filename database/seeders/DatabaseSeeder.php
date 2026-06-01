@@ -30,5 +30,6 @@ class DatabaseSeeder extends Seeder
         });
 
         Asset::factory(20)->create();
+        $this->call(AssetImageSeeder::class);
     }
 }

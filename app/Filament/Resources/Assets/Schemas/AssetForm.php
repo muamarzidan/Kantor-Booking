@@ -19,7 +19,15 @@ class AssetForm
                 TextInput::make('name')
                     ->required(),
                 FileUpload::make('image')
-                    ->image(),
+                    ->image()
+                    ->disk('public')
+                    ->directory('assets')
+                    ->acceptedFileTypes([
+                        'image/jpeg',
+                        'image/png',
+                        'image/webp',
+                    ])
+                    ->maxSize(2048),
                 Select::make('type')
                     ->options(AssetType::class)
                     ->required(),

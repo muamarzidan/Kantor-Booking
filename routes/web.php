@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminGateController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserDashboardController;
@@ -8,6 +9,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/admin/login', [AdminGateController::class, 'show'])->name('admin.gate.show');
+Route::post('/admin/login', [AdminGateController::class, 'verify'])->name('admin.gate.verify');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard & Booking Routes

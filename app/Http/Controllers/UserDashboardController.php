@@ -63,7 +63,8 @@ class UserDashboardController extends Controller
                 return $query->oldest();
             })
             ->with(['activeBooking', 'upcomingBookings'])
-            ->get();
+            ->paginate(8, ['*'], 'assets_page')
+            ->withQueryString();
 
         $myBookings = Booking::where('user_id', auth()->id())
             ->with('asset')
@@ -71,7 +72,8 @@ class UserDashboardController extends Controller
                 return $query->where('status', $statusFilter);
             })
             ->latest()
-            ->get();
+            ->paginate(10, ['*'], 'bookings_page')
+            ->withQueryString();
 
         $unreadCount = Booking::where('user_id', auth()->id())
             ->whereNull('viewed_at')

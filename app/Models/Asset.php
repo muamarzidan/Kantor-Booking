@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
 
 class Asset extends Model
 {
@@ -24,6 +25,21 @@ class Asset extends Model
     public function bookings()
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        if (! $this->image) {
+            return '';
+        }
+
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image;
+        }
+
+        $path = ltrim($this->image, '/');
+
+        return Storage::disk('public')->url($path);
     }
 
     public function activeBooking()

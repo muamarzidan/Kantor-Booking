@@ -17,6 +17,7 @@ class AssetsTable
         return $table
             ->columns([
                 ImageColumn::make('image')
+                    ->disk('public')
                     ->circular()
                     ->toggleable(),
                 TextColumn::make('name')

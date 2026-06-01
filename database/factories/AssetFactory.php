@@ -20,7 +20,7 @@ class AssetFactory extends Factory
     {
         return [
             'name' => $this->faker->words(3, true),
-            'image' => null,
+            'image' => 'assets/aset-tetap.jpg',
             'type' => $this->faker->randomElement(AssetType::class),
             'status' => AssetStatus::AVAILABLE,
             'description' => $this->faker->sentence(),
