@@ -17,6 +17,7 @@ class Booking extends Model
         'viewed_at' => 'datetime',
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
+        'overdue_at' => 'datetime',
     ];
 
     public function user()
@@ -46,15 +47,57 @@ class Booking extends Model
     public function scopeUnread($query)
     {
         return $query->whereNull('viewed_at')
-            ->whereNotNull('approved_at')
-            ->orWhereNull('viewed_at')
-            ->whereNotNull('rejected_at');
+            ->whereIn('status', [
+                BookingStatus::APPROVED,
+                BookingStatus::REJECTED,
+                BookingStatus::OVERDUE,
+            ]);
     }
 
     public function isUnread(): bool
     {
         return is_null($this->viewed_at) && 
-            ($this->status === BookingStatus::APPROVED || $this->status === BookingStatus::REJECTED);
+            in_array($this->status, [
+                BookingStatus::APPROVED,
+                BookingStatus::REJECTED,
+                BookingStatus::OVERDUE,
+            ], true);
+    }
+
+    public static function hasConflict(
+        int $assetId,
+        string $startDate,
+        string $endDate,
+        ?int $excludeId = null,
+        bool $includePending = true,
+        bool $lockForUpdate = false
+    ): bool {
+        $overlapStatuses = $includePending
+            ? [BookingStatus::PENDING, BookingStatus::APPROVED]
+            : [BookingStatus::APPROVED];
+
+        $query = static::query()->where('asset_id', $assetId);
+
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $query->where(function ($builder) use ($overlapStatuses, $startDate, $endDate) {
+            $builder->where(function ($q) use ($overlapStatuses, $startDate, $endDate) {
+                $q->whereIn('status', $overlapStatuses)
+                    ->where('start_date', '<=', $endDate)
+                    ->where('end_date', '>=', $startDate);
+            })->orWhere(function ($q) use ($endDate) {
+                $q->where('status', BookingStatus::OVERDUE)
+                    ->where('start_date', '<=', $endDate);
+            });
+        });
+
+        return $query->exists();
     }
 
     public function markAsViewed(): void

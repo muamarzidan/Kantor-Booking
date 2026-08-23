@@ -45,9 +45,13 @@ class Asset extends Model
     public function activeBooking()
     {
         return $this->hasOne(Booking::class)
-            ->where('status', BookingStatus::APPROVED)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now());
+            ->where(function ($query) {
+                $query->where(function ($q) {
+                    $q->where('status', BookingStatus::APPROVED)
+                        ->where('start_date', '<=', now())
+                        ->where('end_date', '>=', now());
+                })->orWhere('status', BookingStatus::OVERDUE);
+            });
     }
 
     public function upcomingBookings()
@@ -73,11 +77,13 @@ class Asset extends Model
             return false;
         }
 
-        return !$this->bookings()
-            ->where('status', BookingStatus::APPROVED)
-            ->where('start_date', '<=', $endDate)
-            ->where('end_date', '>=', $startDate)
-            ->exists();
+        return !Booking::hasConflict(
+            $this->id,
+            (string) $startDate,
+            (string) $endDate,
+            null,
+            true
+        );
     }
 
     public function getNextAvailableDate()
@@ -116,9 +122,13 @@ class Asset extends Model
     {
         return $query->where('status', '!=', AssetStatus::MAINTENANCE)
             ->whereDoesntHave('bookings', function ($q) {
-                $q->where('status', BookingStatus::APPROVED)
-                  ->where('start_date', '<=', now())
-                  ->where('end_date', '>=', now());
+                $q->where(function ($builder) {
+                    $builder->where(function ($inner) {
+                        $inner->where('status', BookingStatus::APPROVED)
+                            ->where('start_date', '<=', now())
+                            ->where('end_date', '>=', now());
+                    })->orWhere('status', BookingStatus::OVERDUE);
+                });
             });
     }
 
@@ -126,9 +136,16 @@ class Asset extends Model
     {
         return $query->where('status', '!=', AssetStatus::MAINTENANCE)
             ->whereDoesntHave('bookings', function ($q) use ($startDate, $endDate) {
-                $q->where('status', BookingStatus::APPROVED)
-                  ->where('start_date', '<=', $endDate)
-                  ->where('end_date', '>=', $startDate);
+                $q->where(function ($builder) use ($startDate, $endDate) {
+                    $builder->where(function ($inner) use ($startDate, $endDate) {
+                        $inner->where('status', BookingStatus::APPROVED)
+                            ->where('start_date', '<=', $endDate)
+                            ->where('end_date', '>=', $startDate);
+                    })->orWhere(function ($inner) use ($endDate) {
+                        $inner->where('status', BookingStatus::OVERDUE)
+                            ->where('start_date', '<=', $endDate);
+                    });
+                });
             });
     }
 }

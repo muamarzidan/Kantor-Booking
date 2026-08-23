@@ -11,7 +11,9 @@ Route::get('/', function () {
 });
 
 Route::get('/admin/login', [AdminGateController::class, 'show'])->name('admin.gate.show');
-Route::post('/admin/login', [AdminGateController::class, 'verify'])->name('admin.gate.verify');
+Route::post('/admin/login', [AdminGateController::class, 'verify'])
+    ->middleware('throttle:5,1')
+    ->name('admin.gate.verify');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard & Booking Routes
@@ -19,6 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/dashboard/booking', [UserDashboardController::class, 'storeBooking'])->name('booking.store');
     Route::post('/booking/{booking}/mark-viewed', [UserDashboardController::class, 'markAsViewed'])->name('booking.mark-viewed');
     Route::post('/bookings/mark-all-viewed', [UserDashboardController::class, 'markAllAsViewed'])->name('bookings.mark-all-viewed');
+    Route::post('/booking/{booking}/cancel', [UserDashboardController::class, 'cancelBooking'])->name('booking.cancel');
     Route::get('/booking/{booking}/export-pdf', [UserDashboardController::class, 'exportPdf'])->name('booking.export-pdf');
     
     // Calendar API Routes

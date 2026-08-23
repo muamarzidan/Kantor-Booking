@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('assets:update-status')->hourly();
+Schedule::command('bookings:mark-overdue')->hourly();

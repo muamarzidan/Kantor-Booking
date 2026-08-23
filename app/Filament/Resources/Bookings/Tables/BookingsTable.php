@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Illuminate\Support\Facades\DB;
 
 class BookingsTable
 {
@@ -65,17 +66,57 @@ class BookingsTable
                             ->maxLength(500),
                     ])
                     ->action(function (Booking $record, array $data) {
-                        $record->update([
-                            'status' => BookingStatus::APPROVED,
-                            'approved_at' => now(),
-                            'admin_note' => $data['admin_note'] ?? null,
-                            'viewed_at' => null, // Reset viewed status untuk notifikasi
-                        ]);
+                        $result = DB::transaction(function () use ($record, $data) {
+                            $booking = Booking::whereKey($record->id)->lockForUpdate()->first();
+
+                            if (! $booking || $booking->status !== BookingStatus::PENDING) {
+                                return 'already_processed';
+                            }
+
+                            $conflict = Booking::hasConflict(
+                                (int) $booking->asset_id,
+                                $booking->start_date->toDateTimeString(),
+                                $booking->end_date->toDateTimeString(),
+                                (int) $booking->id,
+                                false,
+                                true
+                            );
+
+                            if ($conflict) {
+                                return 'conflict';
+                            }
+
+                            $booking->update([
+                                'status' => BookingStatus::APPROVED,
+                                'approved_at' => now(),
+                                'admin_note' => $data['admin_note'] ?? null,
+                                'viewed_at' => null,
+                            ]);
+
+                            return 'approved';
+                        });
+
+                        if ($result === 'approved') {
+                            Notification::make()
+                                ->title('Peminjaman Disetujui')
+                                ->body("Booking #{$record->id} oleh {$record->userName} telah disetujui.")
+                                ->success()
+                                ->send();
+                            return;
+                        }
+
+                        if ($result === 'already_processed') {
+                            Notification::make()
+                                ->title('Booking sudah diproses')
+                                ->warning()
+                                ->send();
+                            return;
+                        }
 
                         Notification::make()
-                            ->title('Peminjaman Disetujui')
-                            ->body("Booking #{$record->id} oleh {$record->userName} telah disetujui.")
-                            ->success()
+                            ->title('Konflik Booking')
+                            ->body('Aset sudah dibooking pada rentang waktu tersebut. Booking ini dilewati.')
+                            ->danger()
                             ->send();
                     }),
                 Action::make('reject')

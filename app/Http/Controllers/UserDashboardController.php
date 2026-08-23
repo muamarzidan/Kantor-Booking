@@ -141,4 +141,21 @@ class UserDashboardController extends Controller
         
         return $pdf->download("booking-confirmation-{$booking->id}.pdf");
     }
+
+    public function cancelBooking(Booking $booking)
+    {
+        if ($booking->user_id !== auth()->id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if ($booking->status !== BookingStatus::PENDING) {
+            return back()->with('error', 'Hanya pengajuan berstatus menunggu persetujuan yang dapat dibatalkan.');
+        }
+
+        $booking->update([
+            'status' => BookingStatus::CANCELLED,
+        ]);
+
+        return back()->with('success', 'Pengajuan peminjaman berhasil dibatalkan.');
+    }
 }

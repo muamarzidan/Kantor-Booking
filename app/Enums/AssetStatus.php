@@ -15,7 +15,7 @@ enum AssetStatus: string implements HasLabel, HasColor
     {
         return match ($this) {
             self::AVAILABLE => 'Tersedia',
-            self::BORROWED => 'Sedang Tipinjam',
+            self::BORROWED => 'Sedang Dipinjam',
             self::MAINTENANCE => 'Perbaikan',
         };
     }

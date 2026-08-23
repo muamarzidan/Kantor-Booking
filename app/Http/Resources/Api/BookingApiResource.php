@@ -21,7 +21,7 @@ class BookingApiResource extends JsonResource
             'status_label' => $this->status->getLabel(),
             
             'reason' => $this->reason,
-            'admin_note' => $this->status->value === 'rejected' ? $this->reason : null, 
+            'admin_note' => $this->admin_note,
         ];
     }
 }

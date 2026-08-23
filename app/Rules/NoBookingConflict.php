@@ -17,14 +17,13 @@ class NoBookingConflict implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $conflict = Booking::where('asset_id', $this->assetId)
-            ->whereIn('status', ['pending', 'approved'])
-            ->when($this->excludeBookingId, fn($q) => $q->where('id', '!=', $this->excludeBookingId))
-            ->where(function ($query) {
-                $query->where('start_date', '<=', $this->endDate)
-                      ->where('end_date', '>=', $this->startDate);
-            })
-            ->exists();
+        $conflict = Booking::hasConflict(
+            $this->assetId,
+            $this->startDate,
+            $this->endDate,
+            $this->excludeBookingId,
+            true
+        );
 
         if ($conflict) {
             $fail('Aset ini sudah dibooking pada rentang waktu tersebut. Silakan pilih waktu lain atau lihat kalender untuk cek ketersediaan.');

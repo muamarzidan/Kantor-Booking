@@ -31,15 +31,14 @@ class BookingForm
                     ->live()
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         if ($state && $get('start_date') && $get('end_date')) {
-                            $conflict = Booking::where('asset_id', $state)
-                                ->whereIn('status', ['pending', 'approved'])
-                                ->when($get('id'), fn($q, $id) => $q->where('id', '!=', $id))
-                                ->where(function ($query) use ($get) {
-                                    $start = $get('start_date');
-                                    $end = $get('end_date');
-                                    $query->where('start_date', '<=', $end)
-                                          ->where('end_date', '>=', $start);
-                                })->exists();
+                            $excludeId = $get('id') ? (int) $get('id') : null;
+                            $conflict = Booking::hasConflict(
+                                (int) $state,
+                                (string) $get('start_date'),
+                                (string) $get('end_date'),
+                                $excludeId,
+                                true
+                            );
                             
                             if ($conflict) {
                                 $set('asset_id', null);
@@ -57,13 +56,14 @@ class BookingForm
                     ->live()
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         if ($state && $get('asset_id') && $get('end_date')) {
-                            $conflict = Booking::where('asset_id', $get('asset_id'))
-                                ->whereIn('status', ['pending', 'approved'])
-                                ->when($get('id'), fn($q, $id) => $q->where('id', '!=', $id))
-                                ->where(function ($query) use ($state, $get) {
-                                    $query->where('start_date', '<=', $get('end_date'))
-                                          ->where('end_date', '>=', $state);
-                                })->exists();
+                            $excludeId = $get('id') ? (int) $get('id') : null;
+                            $conflict = Booking::hasConflict(
+                                (int) $get('asset_id'),
+                                (string) $state,
+                                (string) $get('end_date'),
+                                $excludeId,
+                                true
+                            );
                             
                             if ($conflict) {
                                 $set('asset_id', null);
@@ -83,13 +83,14 @@ class BookingForm
                     ->live()
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         if ($state && $get('asset_id') && $get('start_date')) {
-                            $conflict = Booking::where('asset_id', $get('asset_id'))
-                                ->whereIn('status', ['pending', 'approved'])
-                                ->when($get('id'), fn($q, $id) => $q->where('id', '!=', $id))
-                                ->where(function ($query) use ($state, $get) {
-                                    $query->where('start_date', '<=', $state)
-                                          ->where('end_date', '>=', $get('start_date'));
-                                })->exists();
+                            $excludeId = $get('id') ? (int) $get('id') : null;
+                            $conflict = Booking::hasConflict(
+                                (int) $get('asset_id'),
+                                (string) $get('start_date'),
+                                (string) $state,
+                                $excludeId,
+                                true
+                            );
                             
                             if ($conflict) {
                                 $set('asset_id', null);

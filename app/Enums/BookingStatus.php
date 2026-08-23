@@ -11,6 +11,8 @@ enum BookingStatus: string implements HasLabel, HasColor
     case APPROVED = 'approved';
     case REJECTED = 'rejected';
     case RETURNED = 'returned';
+    case OVERDUE = 'overdue';
+    case CANCELLED = 'cancelled';
 
     public function getLabel(): ?string
     {
@@ -19,6 +21,8 @@ enum BookingStatus: string implements HasLabel, HasColor
             self::APPROVED => 'Disetujui',
             self::REJECTED => 'Ditolak',
             self::RETURNED => 'Sudah Dikembalikan',
+            self::OVERDUE => 'Terlambat',
+            self::CANCELLED => 'Dibatalkan',
         };
     }
 
@@ -29,6 +33,8 @@ enum BookingStatus: string implements HasLabel, HasColor
             self::APPROVED => 'info',
             self::REJECTED => 'danger',
             self::RETURNED => 'success',
+            self::OVERDUE => 'danger',
+            self::CANCELLED => 'gray',
         };
     }
 }

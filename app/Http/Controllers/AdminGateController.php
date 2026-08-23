@@ -25,6 +25,7 @@ class AdminGateController extends Controller
         }
 
         $request->session()->put('admin_gate_passed', true);
+        $request->session()->put('admin_gate_expires_at', now()->addHours(4)->timestamp);
         $request->session()->regenerate();
 
         return redirect('/admin/auth');

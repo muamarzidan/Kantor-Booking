@@ -26,15 +26,13 @@ class StoreBookingRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if ($this->filled(['asset_id', 'start_date', 'end_date'])) {
-                $conflict = Booking::where('asset_id', $this->asset_id)
-                    ->whereIn('status', ['pending', 'approved'])
-                    ->where(function ($query) {
-                        $query->where(function ($q) {
-                            $q->where('start_date', '<=', $this->end_date)
-                              ->where('end_date', '>=', $this->start_date);
-                        });
-                    })
-                    ->exists();
+                $conflict = Booking::hasConflict(
+                    (int) $this->asset_id,
+                    (string) $this->start_date,
+                    (string) $this->end_date,
+                    null,
+                    true
+                );
 
                 if ($conflict) {
                     $validator->errors()->add(

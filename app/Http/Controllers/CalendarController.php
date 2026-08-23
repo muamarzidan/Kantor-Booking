@@ -13,7 +13,7 @@ class CalendarController extends Controller
         $assetId = $request->get('asset_id');
         
         $query = Booking::with(['asset', 'user'])
-            ->whereIn('status', ['pending', 'approved']);
+            ->whereIn('status', ['pending', 'approved', 'overdue']);
 
         if ($assetId) {
             $query->where('asset_id', $assetId);
@@ -58,6 +58,7 @@ class CalendarController extends Controller
         return match($status) {
             'pending' => '#6b7280',
             'approved' => '#3b82f6',
+            'overdue' => '#dc2626',
             'rejected' => '#ef4444',
             'returned' => '#10b981',
             default => '#6b7280',

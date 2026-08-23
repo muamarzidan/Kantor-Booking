@@ -9,9 +9,13 @@ class EnsureAdminGatePassed
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->session()->get('admin_gate_passed') === true) {
+        $passed = $request->session()->get('admin_gate_passed') === true;
+        $expiresAt = $request->session()->get('admin_gate_expires_at');
+        if ($passed && $expiresAt && now()->timestamp < $expiresAt) {
             return $next($request);
         }
+
+        $request->session()->forget(['admin_gate_passed', 'admin_gate_expires_at']);
 
         return redirect()->route('admin.gate.show');
     }
