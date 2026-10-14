@@ -1,7 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Bookings\Pages;
 
+use App\Actions\Booking\ApproveBookingAction;
+use App\Actions\Booking\RejectBookingAction;
+use App\Enums\ApprovalResult;
 use App\Enums\BookingStatus;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Booking;
@@ -10,7 +15,6 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
-use Illuminate\Support\Facades\DB;
 
 class ListBookings extends ListRecords
 {
@@ -30,53 +34,29 @@ class ListBookings extends ListRecords
                         ->maxLength(500),
                 ])
                 ->action(function (array $data) {
-                    $bookings = Booking::where('status', BookingStatus::PENDING)
+                    $action = app(ApproveBookingAction::class);
+                    $bookings = Booking::query()
+                        ->where('status', BookingStatus::PENDING)
                         ->orderBy('start_date')
                         ->get();
 
                     if ($bookings->isEmpty()) {
                         Notification::make()
-                            ->title('Tidak ada booking pending')
+                            ->title('Tidak ada antrean pending')
                             ->warning()
                             ->send();
+
                         return;
                     }
 
                     $approvedCount = 0;
                     $skippedCount = 0;
+                    $admin = auth()->user();
 
                     foreach ($bookings as $booking) {
-                        $result = DB::transaction(function () use ($booking, $data) {
-                            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->first();
+                        $result = $action->execute($booking, $admin, $data['admin_note'] ?? null);
 
-                            if (! $lockedBooking || $lockedBooking->status !== BookingStatus::PENDING) {
-                                return 'already_processed';
-                            }
-
-                            $conflict = Booking::hasConflict(
-                                (int) $lockedBooking->asset_id,
-                                $lockedBooking->start_date->toDateTimeString(),
-                                $lockedBooking->end_date->toDateTimeString(),
-                                (int) $lockedBooking->id,
-                                false,
-                                true
-                            );
-
-                            if ($conflict) {
-                                return 'conflict';
-                            }
-
-                            $lockedBooking->update([
-                                'status' => BookingStatus::APPROVED,
-                                'approved_at' => now(),
-                                'admin_note' => $data['admin_note'] ?? null,
-                                'viewed_at' => null,
-                            ]);
-
-                            return 'approved';
-                        });
-
-                        if ($result === 'approved') {
+                        if ($result === ApprovalResult::APPROVED) {
                             $approvedCount++;
                         } else {
                             $skippedCount++;
@@ -84,11 +64,12 @@ class ListBookings extends ListRecords
                     }
 
                     Notification::make()
-                        ->title('Proses approval selesai')
-                        ->body("Disetujui: {$approvedCount}. Dilewati: {$skippedCount}.")
+                        ->title('Proses Persetujuan Selesai')
+                        ->body("Disetujui: {$approvedCount}. Dilewati/Bentrok: {$skippedCount}.")
                         ->success()
                         ->send();
                 }),
+
             Action::make('rejectAllPending')
                 ->label('Tolak Semua')
                 ->icon('heroicon-o-x-circle')
@@ -101,34 +82,35 @@ class ListBookings extends ListRecords
                         ->maxLength(500),
                 ])
                 ->action(function (array $data) {
-                    $bookings = Booking::where('status', BookingStatus::PENDING)->get();
-
+                    $action = app(RejectBookingAction::class);
+                    $bookings = Booking::query()
+                        ->where('status', BookingStatus::PENDING)
+                        ->get();
                     if ($bookings->isEmpty()) {
                         Notification::make()
-                            ->title('Tidak ada booking pending')
+                            ->title('Tidak ada antrean pending')
                             ->warning()
                             ->send();
+
                         return;
                     }
 
+                    $admin = auth()->user();
                     foreach ($bookings as $booking) {
-                        $booking->update([
-                            'status' => BookingStatus::REJECTED,
-                            'rejected_at' => now(),
-                            'admin_note' => $data['admin_note'],
-                            'viewed_at' => null,
-                        ]);
+                        $action->execute($booking, $admin, $data['admin_note']);
                     }
 
                     Notification::make()
-                        ->title('Semua booking pending ditolak')
+                        ->title('Semua pengajuan pending telah ditolak')
                         ->danger()
                         ->send();
                 }),
+
             CreateAction::make()
-            ->extraAttributes([
-                'style' => 'margin-left: 20px;',
-            ]),
+                ->label('Buat booking')
+                ->extraAttributes([
+                    'style' => 'background-color: #004d8c !important; color: white !important; margin-left: 20px;',
+                ]),
         ];
     }
 }

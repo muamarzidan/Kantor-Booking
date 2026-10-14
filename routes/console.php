@@ -8,5 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('assets:update-status')->hourly();
-Schedule::command('bookings:mark-overdue')->hourly();
+Schedule::command('bookings:mark-overdue')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('assets:update-status')->hourly()->withoutOverlapping()->onOneServer();

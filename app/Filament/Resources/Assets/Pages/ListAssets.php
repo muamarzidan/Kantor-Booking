@@ -13,7 +13,11 @@ class ListAssets extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->label('Buat aset')
+                ->extraAttributes([
+                    'style' => 'background-color: #004d8c !important; color: white !important;',
+                ]),
         ];
     }
 }

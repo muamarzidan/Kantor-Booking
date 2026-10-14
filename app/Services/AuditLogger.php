@@ -16,7 +16,7 @@ class AuditLogger
         ?array $newValues = null,
         array $metadata = []
     ): void {
-        if (!static::$enabled) {
+        if (! static::$enabled) {
             return;
         }
 

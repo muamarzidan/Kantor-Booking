@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Observers;
 
 use App\Enums\BookingStatus;
@@ -17,12 +19,16 @@ class BookingObserver
     {
         $changes = $booking->getChanges();
         unset($changes['updated_at']);
-
-        if (!empty($changes)) {
+        if (! empty($changes)) {
             $oldValues = array_intersect_key($booking->getOriginal(), $changes);
-            $action = array_key_exists('status', $changes)
-                ? 'booking.status_changed'
-                : 'booking.updated';
+
+            $action = 'booking.updated';
+            if (array_key_exists('status', $changes)) {
+                $statusVal = $changes['status'];
+                $action = ($statusVal === BookingStatus::CANCELLED->value || $statusVal === BookingStatus::CANCELLED)
+                    ? 'booking.cancelled'
+                    : 'booking.status_changed';
+            }
 
             AuditLogger::log($action, $booking, $oldValues, $changes);
         }

@@ -1,31 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\BookingStatus;
-use Illuminate\Database\Eloquent\Model;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Booking extends Model
 {
-    protected $guarded = [];
+    use HasFactory;
 
-    protected $casts = [
-        'status' => BookingStatus::class,
-        'start_date' => 'datetime',
-        'end_date' => 'datetime',
-        'viewed_at' => 'datetime',
-        'approved_at' => 'datetime',
-        'rejected_at' => 'datetime',
-        'overdue_at' => 'datetime',
+    protected $fillable = [
+        'user_id',
+        'asset_id',
+        'start_date',
+        'end_date',
+        'status',
+        'reason',
+        'admin_note',
+        'viewed_at',
+        'approved_at',
+        'rejected_at',
+        'overdue_at',
+        'returned_at',
     ];
 
-    public function user()
+    protected function casts(): array
+    {
+        return [
+            'status' => BookingStatus::class,
+            'start_date' => 'datetime',
+            'end_date' => 'datetime',
+            'viewed_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
+            'overdue_at' => 'datetime',
+            'returned_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function asset()
+    public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
     }
@@ -33,18 +59,16 @@ class Booking extends Model
     protected function userName(): Attribute
     {
         return Attribute::make(
-            get: function () {
-                return $this->user?->name ?? 'User Tidak Dikenal (Resign)';
-            }
+            get: fn () => $this->user?->name ?? 'Akun Tidak Aktif'
         );
     }
 
-    public function scopeStatus($query, $status)
+    public function scopeStatus(Builder $query, BookingStatus|string $status): Builder
     {
         return $query->where('status', $status);
     }
 
-    public function scopeUnread($query)
+    public function scopeUnread(Builder $query): Builder
     {
         return $query->whereNull('viewed_at')
             ->whereIn('status', [
@@ -56,7 +80,7 @@ class Booking extends Model
 
     public function isUnread(): bool
     {
-        return is_null($this->viewed_at) && 
+        return is_null($this->viewed_at) &&
             in_array($this->status, [
                 BookingStatus::APPROVED,
                 BookingStatus::REJECTED,
@@ -64,40 +88,48 @@ class Booking extends Model
             ], true);
     }
 
+    /**
+     * @param  list<BookingStatus>  $statuses
+     */
+    public function scopeOverlapping(
+        Builder $query,
+        int $assetId,
+        CarbonInterface $start,
+        CarbonInterface $end,
+        array $statuses = [BookingStatus::PENDING, BookingStatus::APPROVED],
+        ?int $exceptId = null
+    ): Builder {
+        return $query->where('asset_id', $assetId)
+            ->when($exceptId, fn (Builder $q) => $q->whereKeyNot($exceptId))
+            ->where(function (Builder $builder) use ($statuses, $start, $end) {
+                $builder->where(function (Builder $q) use ($statuses, $start, $end) {
+                    $q->whereIn('status', $statuses)
+                        ->where('start_date', '<', $end)
+                        ->where('end_date', '>', $start);
+                })->orWhere(function (Builder $q) use ($end) {
+                    $q->where('status', BookingStatus::OVERDUE)
+                        ->where('start_date', '<', $end);
+                });
+            });
+    }
+
     public static function hasConflict(
         int $assetId,
-        string $startDate,
-        string $endDate,
+        CarbonInterface|string $startDate,
+        CarbonInterface|string $endDate,
         ?int $excludeId = null,
-        bool $includePending = true,
-        bool $lockForUpdate = false
+        bool $includePending = true
     ): bool {
-        $overlapStatuses = $includePending
+        $start = $startDate instanceof CarbonInterface ? $startDate : Carbon::parse($startDate);
+        $end = $endDate instanceof CarbonInterface ? $endDate : Carbon::parse($endDate);
+
+        $statuses = $includePending
             ? [BookingStatus::PENDING, BookingStatus::APPROVED]
             : [BookingStatus::APPROVED];
 
-        $query = static::query()->where('asset_id', $assetId);
-
-        if ($excludeId) {
-            $query->where('id', '!=', $excludeId);
-        }
-
-        if ($lockForUpdate) {
-            $query->lockForUpdate();
-        }
-
-        $query->where(function ($builder) use ($overlapStatuses, $startDate, $endDate) {
-            $builder->where(function ($q) use ($overlapStatuses, $startDate, $endDate) {
-                $q->whereIn('status', $overlapStatuses)
-                    ->where('start_date', '<=', $endDate)
-                    ->where('end_date', '>=', $startDate);
-            })->orWhere(function ($q) use ($endDate) {
-                $q->where('status', BookingStatus::OVERDUE)
-                    ->where('start_date', '<=', $endDate);
-            });
-        });
-
-        return $query->exists();
+        return static::query()
+            ->overlapping($assetId, $start, $end, $statuses, $excludeId)
+            ->exists();
     }
 
     public function markAsViewed(): void

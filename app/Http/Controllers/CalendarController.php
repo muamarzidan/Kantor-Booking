@@ -1,37 +1,58 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
+use App\Enums\BookingStatus;
 use App\Models\Asset;
+use App\Models\Booking;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CalendarController extends Controller
 {
-    public function getBookings(Request $request)
+    public function getBookings(Request $request): JsonResponse
     {
-        $assetId = $request->get('asset_id');
-        
-        $query = Booking::with(['asset', 'user'])
-            ->whereIn('status', ['pending', 'approved', 'overdue']);
-
-        if ($assetId) {
-            $query->where('asset_id', $assetId);
+        $validated = $request->validate([
+            'start' => ['nullable', 'date'],
+            'end' => ['nullable', 'date'],
+            'asset_id' => ['nullable', 'integer'],
+        ]);
+        $currentUserId = (int) $request->user()->id;
+        $query = Booking::query()
+            ->with([
+                'asset' => fn ($q) => $q->withTrashed()->select('id', 'name', 'deleted_at'),
+            ])
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::APPROVED, BookingStatus::OVERDUE]);
+        if (! empty($validated['start']) && ! empty($validated['end'])) {
+            $query->where('start_date', '<', $validated['end'])
+                ->where('end_date', '>=', $validated['start']);
+        }
+        if (! empty($validated['asset_id'])) {
+            $query->where('asset_id', (int) $validated['asset_id']);
         }
 
-        $bookings = $query->get()->map(function ($booking) {
+        $bookings = $query->get()->map(function (Booking $booking) use ($currentUserId) {
+            $isOwner = $booking->user_id === $currentUserId;
+            $assetName = $booking->asset?->name ?? 'Aset Dihapus';
+            $colors = $booking->status->calendarColor();
+            $title = $assetName.($isOwner ? ' · Anda' : ' · Terisi');
+
             return [
                 'id' => $booking->id,
-                'title' => $booking->asset->name . ' - ' . $booking->userName,
+                'title' => $title,
                 'start' => $booking->start_date->toIso8601String(),
                 'end' => $booking->end_date->toIso8601String(),
-                'backgroundColor' => $this->getColorByStatus($booking->status->value),
-                'borderColor' => $this->getColorByStatus($booking->status->value),
+                'backgroundColor' => $colors['backgroundColor'],
+                'borderColor' => $colors['borderColor'],
+                'textColor' => $colors['textColor'],
                 'extendedProps' => [
-                    'asset_name' => $booking->asset->name,
-                    'user_name' => $booking->userName,
+                    'asset_name' => $assetName,
+                    'is_owner' => $isOwner,
                     'status' => $booking->status->getLabel(),
-                    'reason' => $booking->reason,
+                    'status_color' => $booking->status->value,
+                    'reason' => $isOwner ? $booking->reason : 'Peminjaman Internal',
                 ],
             ];
         });
@@ -39,29 +60,18 @@ class CalendarController extends Controller
         return response()->json($bookings);
     }
 
-    public function getAssets()
+    public function getAssets(): JsonResponse
     {
-        $assets = Asset::select('id', 'name', 'type', 'status')
+        $assets = Asset::query()
+            ->select('id', 'name', 'type', 'status')
             ->orderBy('name')
             ->get()
-            ->map(fn($asset) => [
+            ->map(fn (Asset $asset) => [
                 'id' => $asset->id,
                 'name' => $asset->name,
                 'type' => $asset->type->getLabel(),
             ]);
 
         return response()->json($assets);
-    }
-
-    private function getColorByStatus(string $status): string
-    {
-        return match($status) {
-            'pending' => '#6b7280',
-            'approved' => '#3b82f6',
-            'overdue' => '#dc2626',
-            'rejected' => '#ef4444',
-            'returned' => '#10b981',
-            default => '#6b7280',
-        };
     }
 }

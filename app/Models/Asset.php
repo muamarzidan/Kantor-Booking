@@ -1,28 +1,44 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\AssetStatus;
 use App\Enums\AssetType;
 use App\Enums\BookingStatus;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 class Asset extends Model
 {
-    use SoftDeletes, HasFactory;
+    use HasFactory, SoftDeletes;
 
-    protected $guarded = [];
-
-    protected $casts = [
-        'type' => AssetType::class,
-        'status' => AssetStatus::class,
+    protected $fillable = [
+        'name',
+        'code',
+        'type',
+        'status',
+        'description',
+        'image',
     ];
 
-    public function bookings()
+    protected function casts(): array
+    {
+        return [
+            'type' => AssetType::class,
+            'status' => AssetStatus::class,
+        ];
+    }
+
+    public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
     }
@@ -32,7 +48,6 @@ class Asset extends Model
         if (! $this->image) {
             return '';
         }
-
         if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
             return $this->image;
         }
@@ -42,7 +57,7 @@ class Asset extends Model
         return Storage::disk('public')->url($path);
     }
 
-    public function activeBooking()
+    public function activeBooking(): HasOne
     {
         return $this->hasOne(Booking::class)
             ->where(function ($query) {
@@ -54,11 +69,19 @@ class Asset extends Model
             });
     }
 
-    public function upcomingBookings()
+    public function upcomingBookings(): HasMany
     {
         return $this->hasMany(Booking::class)
             ->where('status', BookingStatus::APPROVED)
             ->where('start_date', '>', now())
+            ->orderBy('start_date');
+    }
+
+    public function blockingBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)
+            ->whereIn('status', [BookingStatus::PENDING, BookingStatus::APPROVED, BookingStatus::OVERDUE])
+            ->where('end_date', '>=', now())
             ->orderBy('start_date');
     }
 
@@ -68,25 +91,25 @@ class Asset extends Model
             return false;
         }
 
-        return !$this->activeBooking()->exists();
+        return ! $this->activeBooking()->exists();
     }
 
-    public function isAvailableInRange($startDate, $endDate): bool
+    public function isAvailableInRange(CarbonInterface|string $startDate, CarbonInterface|string $endDate): bool
     {
         if ($this->status === AssetStatus::MAINTENANCE) {
             return false;
         }
 
-        return !Booking::hasConflict(
+        return ! Booking::hasConflict(
             $this->id,
-            (string) $startDate,
-            (string) $endDate,
+            $startDate,
+            $endDate,
             null,
             true
         );
     }
 
-    public function getNextAvailableDate()
+    public function getNextAvailableDate(): Carbon
     {
         if ($this->isAvailableNow()) {
             return now();
@@ -100,7 +123,7 @@ class Asset extends Model
             ->orderBy('end_date')
             ->first()?->end_date;
 
-        return $nextBookingEnd ? $nextBookingEnd->addDay() : now();
+        return $nextBookingEnd ? Carbon::parse($nextBookingEnd)->addMinute() : now();
     }
 
     public function updateStatusBasedOnBookings(): void
@@ -113,7 +136,7 @@ class Asset extends Model
 
         if ($hasActiveBooking && $this->status !== AssetStatus::BORROWED) {
             $this->update(['status' => AssetStatus::BORROWED]);
-        } elseif (!$hasActiveBooking && $this->status === AssetStatus::BORROWED) {
+        } elseif (! $hasActiveBooking && $this->status === AssetStatus::BORROWED) {
             $this->update(['status' => AssetStatus::AVAILABLE]);
         }
     }
@@ -132,20 +155,14 @@ class Asset extends Model
             });
     }
 
-    public function scopeAvailableInRange(Builder $query, $startDate, $endDate): Builder
+    public function scopeAvailableInRange(Builder $query, CarbonInterface|string $startDate, CarbonInterface|string $endDate): Builder
     {
+        $start = $startDate instanceof CarbonInterface ? $startDate : Carbon::parse($startDate);
+        $end = $endDate instanceof CarbonInterface ? $endDate : Carbon::parse($endDate);
+
         return $query->where('status', '!=', AssetStatus::MAINTENANCE)
-            ->whereDoesntHave('bookings', function ($q) use ($startDate, $endDate) {
-                $q->where(function ($builder) use ($startDate, $endDate) {
-                    $builder->where(function ($inner) use ($startDate, $endDate) {
-                        $inner->where('status', BookingStatus::APPROVED)
-                            ->where('start_date', '<=', $endDate)
-                            ->where('end_date', '>=', $startDate);
-                    })->orWhere(function ($inner) use ($endDate) {
-                        $inner->where('status', BookingStatus::OVERDUE)
-                            ->where('start_date', '<=', $endDate);
-                    });
-                });
+            ->whereDoesntHave('bookings', function ($q) use ($start, $end) {
+                $q->overlapping($this->id ?? 0, $start, $end);
             });
     }
 }

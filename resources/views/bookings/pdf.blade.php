@@ -2,202 +2,212 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booking Confirmation #{{ $booking->id }}</title>
+    <title>Surat Bukti Peminjaman #{{ $booking->id }}</title>
     <style>
+        @page {
+            margin: 20mm 15mm 20mm 15mm;
+        }
         body {
-            font-family: 'DejaVu Sans', sans-serif;
-            margin: 40px;
-            color: #333;
+            font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #000000;
+            margin: 0;
+            padding: 0;
         }
         .header {
             text-align: center;
-            margin-bottom: 40px;
-            border-bottom: 3px solid #f59e0b;
-            padding-bottom: 20px;
+            border-bottom: 2px solid #000000;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
         }
         .header h1 {
-            color: #f59e0b;
-            margin: 0;
-            font-size: 28px;
-        }
-        .header p {
-            margin: 5px 0;
-            color: #666;
-        }
-        .booking-info {
-            background: #f3f4f6;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 30px;
-        }
-        .booking-info h2 {
-            margin-top: 0;
-            color: #1f2937;
-            font-size: 20px;
-        }
-        .info-row {
-            margin: 12px 0;
-            display: flex;
-            border-bottom: 1px solid #e5e7eb;
-            padding-bottom: 8px;
-        }
-        .info-label {
+            font-size: 15px;
             font-weight: bold;
-            width: 180px;
-            color: #4b5563;
+            margin: 0 0 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
-        .info-value {
-            flex: 1;
-            color: #1f2937;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 4px;
+        .header h2 {
             font-size: 12px;
+            font-weight: normal;
+            margin: 0 0 6px 0;
+        }
+        .meta-table {
+            width: 100%;
+            margin-bottom: 12px;
+            font-size: 10px;
+        }
+        .meta-table td {
+            padding: 2px 0;
+        }
+        .section-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 14px 0 6px 0;
+            border-left: 3px solid #000000;
+            padding-left: 6px;
+        }
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+        }
+        table.data-table th,
+        table.data-table td {
+            border: 1px solid #000000;
+            padding: 5px 8px;
+            vertical-align: top;
+            font-size: 10.5px;
+        }
+        table.data-table th {
+            background-color: #f2f2f2;
+            text-align: left;
+            width: 32%;
             font-weight: bold;
         }
-        .status-approved {
-            background: #d1fae5;
-            color: #065f46;
+        .verification-table {
+            width: 100%;
+            border: 1px solid #000000;
+            border-collapse: collapse;
+            margin-bottom: 14px;
         }
-        .admin-note {
-            background: #fef3c7;
-            border-left: 4px solid #f59e0b;
-            padding: 15px;
-            margin: 20px 0;
+        .verification-table td {
+            padding: 8px;
+            vertical-align: middle;
+            font-size: 10px;
         }
-        .admin-note h3 {
-            margin-top: 0;
-            color: #92400e;
-            font-size: 16px;
+        .terms-box {
+            border: 1px solid #000000;
+            padding: 8px 10px;
+            margin-bottom: 14px;
+            background-color: #fafafa;
+        }
+        .terms-box ol {
+            margin: 4px 0 0 0;
+            padding-left: 16px;
+            font-size: 10px;
+            line-height: 1.4;
         }
         .footer {
-            margin-top: 50px;
+            margin-top: 24px;
+            border-top: 1px solid #000000;
+            padding-top: 6px;
             text-align: center;
-            font-size: 12px;
-            color: #9ca3af;
-            border-top: 1px solid #e5e7eb;
-            padding-top: 20px;
-        }
-        .signature-section {
-            margin-top: 60px;
-            display: flex;
-            justify-content: space-between;
-        }
-        .signature-box {
-            text-align: center;
-            width: 40%;
-        }
-        .signature-line {
-            border-top: 1px solid #333;
-            margin-top: 60px;
-            padding-top: 5px;
+            font-size: 9px;
+            color: #444444;
         }
     </style>
 </head>
 <body>
+    <!-- Kop / Dokumen Header -->
     <div class="header">
-        <h1>SURAT KONFIRMASI PEMINJAMAN</h1>
-        <p>Booking ID: #{{ $booking->id }}</p>
-        <p>Tanggal Cetak: {{ now()->format('d F Y, H:i') }}</p>
+        <h1>SURAT BUKTI PEMINJAMAN ASET KANTOR</h1>
+        <h2>Sistem Informasi Manajemen Logistik &amp; Aset &bull; {{ config('app.name', 'Kantorlog') }}</h2>
     </div>
 
-    <div class="booking-info">
-        <h2>Detail Peminjaman</h2>
-        
-        <div class="info-row">
-            <div class="info-label">Nama Peminjam:</div>
-            <div class="info-value">{{ $booking->user->name }}</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Email:</div>
-            <div class="info-value">{{ $booking->user->email }}</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Barang/Ruangan:</div>
-            <div class="info-value">{{ $booking->asset->name }}</div>
-        </div>
+    <!-- Metadata Dokumen -->
+    <table class="meta-table">
+        <tr>
+            <td style="width: 50%;"><strong>No. Referensi:</strong> KTR-{{ str_pad((string)$booking->id, 6, '0', STR_PAD_LEFT) }}</td>
+            <td style="width: 50%; text-align: right;"><strong>Tanggal Cetak:</strong> {{ now()->translatedFormat('d F Y, H:i') }} WIB</td>
+        </tr>
+    </table>
 
-        <div class="info-row">
-            <div class="info-label">Tipe Aset:</div>
-            <div class="info-value">{{ $booking->asset->type->getLabel() }}</div>
-        </div>
-        
-        @if($booking->asset->serial_number)
-        <div class="info-row">
-            <div class="info-label">Serial Number:</div>
-            <div class="info-value">{{ $booking->asset->serial_number }}</div>
-        </div>
+    <!-- Rincian Peminjaman -->
+    <div class="section-title">I. Rincian Peminjaman Aset</div>
+    <table class="data-table">
+        <tr>
+            <th>Nama Peminjam</th>
+            <td>{{ $booking->user?->name ?? 'User' }}</td>
+        </tr>
+        <tr>
+            <th>Email Peminjam</th>
+            <td>{{ $booking->user?->email ?? '-' }}</td>
+        </tr>
+        <tr>
+            <th>Nama Barang / Aset</th>
+            <td><strong>{{ $booking->asset?->name ?? '-' }}</strong></td>
+        </tr>
+        <tr>
+            <th>Kategori / Tipe Aset</th>
+            <td>{{ $booking->asset?->type?->getLabel() ?? '-' }}</td>
+        </tr>
+        @if($booking->asset?->serial_number)
+        <tr>
+            <th>Nomor Seri / Kode Inventaris</th>
+            <td>{{ $booking->asset->serial_number }}</td>
+        </tr>
         @endif
-        
-        <div class="info-row">
-            <div class="info-label">Tanggal Pinjam:</div>
-            <div class="info-value">{{ $booking->start_date->format('d F Y, H:i') }}</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Tanggal Kembali:</div>
-            <div class="info-value">{{ $booking->end_date->format('d F Y, H:i') }}</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Durasi:</div>
-            <div class="info-value">{{ $booking->start_date->diffInDays($booking->end_date) + 1 }} hari</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Keperluan:</div>
-            <div class="info-value">{{ $booking->reason }}</div>
-        </div>
-        
-        <div class="info-row">
-            <div class="info-label">Status:</div>
-            <div class="info-value">
-                <span class="status-badge status-approved">{{ $booking->status->getLabel() }}</span>
-            </div>
-        </div>
+        <tr>
+            <th>Waktu Mulai Peminjaman</th>
+            <td>{{ $booking->start_date->format('d F Y, H:i') }} WIB</td>
+        </tr>
+        <tr>
+            <th>Waktu Selesai Peminjaman</th>
+            <td>{{ $booking->end_date->format('d F Y, H:i') }} WIB</td>
+        </tr>
+        <tr>
+            <th>Keperluan / Alasan</th>
+            <td>{{ $booking->reason }}</td>
+        </tr>
+        <tr>
+            <th>Status Peminjaman</th>
+            <td><strong>{{ strtoupper($booking->status->getLabel()) }}</strong></td>
+        </tr>
+        <tr>
+            <th>Tanggal Disetujui</th>
+            <td>{{ $booking->approved_at?->format('d F Y, H:i') ? $booking->approved_at->format('d F Y, H:i') . ' WIB' : '-' }}</td>
+        </tr>
+        @if($booking->returned_at)
+        <tr>
+            <th>Tanggal Dikembalikan</th>
+            <td>{{ $booking->returned_at->format('d F Y, H:i') }} WIB</td>
+        </tr>
+        @endif
+        @if($booking->admin_note)
+        <tr>
+            <th>Catatan Petugas / Admin</th>
+            <td>{{ $booking->admin_note }}</td>
+        </tr>
+        @endif
+    </table>
 
-        <div class="info-row">
-            <div class="info-label">Disetujui Pada:</div>
-            <div class="info-value">{{ $booking->approved_at?->format('d F Y, H:i') ?? '-' }}</div>
-        </div>
-    </div>
-
-    @if($booking->admin_note)
-    <div class="admin-note">
-        <h3>📝 Catatan dari Admin:</h3>
-        <p>{{ $booking->admin_note }}</p>
-    </div>
+    <!-- Verifikasi Digital QR Code -->
+    @if(isset($qrCode))
+    <div class="section-title">II. Verifikasi Keaslian Dokumen Digital</div>
+    <table class="verification-table">
+        <tr>
+            <td style="width: 80px; text-align: center; border-right: 1px solid #000000;">
+                <img src="{{ $qrCode }}" alt="QR Code" width="75" height="75" style="display: block; margin: 0 auto;" />
+            </td>
+            <td style="padding-left: 12px;">
+                <div style="font-weight: bold; margin-bottom: 2px;">STATUS: DOKUMEN RESMI TERVERIFIKASI</div>
+                <div style="color: #222222; margin-bottom: 4px;">
+                    Dokumen ini sah dan tercatat pada database sistem {{ config('app.name', 'Kantorlog') }}. Pindai QR Code di samping untuk melihat status dan integritas berkas secara online.
+                </div>
+                <div style="font-family: monospace; font-size: 8.5px; color: #111111;">
+                    {{ $verificationUrl ?? route('booking.verify', $booking) }}
+                </div>
+            </td>
+        </tr>
+    </table>
     @endif
 
-    <div style="background: #fee2e2; padding: 15px; border-left: 4px solid #dc2626; margin: 20px 0;">
-        <h3 style="margin-top: 0; color: #991b1b; font-size: 16px;">⚠️ Ketentuan Peminjaman:</h3>
-        <ul style="margin: 10px 0; padding-left: 20px; color: #7f1d1d;">
-            <li>Peminjam bertanggung jawab penuh atas aset yang dipinjam</li>
-            <li>Harap kembalikan aset dalam kondisi baik dan tepat waktu</li>
-            <li>Jika terjadi kerusakan atau kehilangan, peminjam wajib melapor</li>
-            <li>Keterlambatan pengembalian dapat mengurangi prioritas peminjaman berikutnya</li>
-        </ul>
+    <!-- Ketentuan -->
+    <div class="section-title">{{ isset($qrCode) ? 'III.' : 'II.' }} Ketentuan Peminjaman &amp; Penggunaan Aset</div>
+    <div class="terms-box">
+        <ol>
+            <li>Peminjam wajib menjaga kondisi, fungsi, kebersihan, dan keamanan aset selama masa peminjaman.</li>
+            <li>Aset wajib diserahkan kembali kepada petugas paling lambat pada waktu selesai yang tercantum pada surat ini.</li>
+            <li>Segala bentuk kehilangan, keterlambatan pengembalian, atau kerusakan menjadi tanggung jawab peminjam sesuai regulasi kantor.</li>
+        </ol>
     </div>
 
-    <div class="signature-section">
-        <div class="signature-box">
-            <p>Peminjam,</p>
-            <div class="signature-line">{{ $booking->user->name }}</div>
-        </div>
-        <div class="signature-box">
-            <p>Admin / PIC,</p>
-            <div class="signature-line">_____________________</div>
-        </div>
-    </div>
-
+    <!-- Footer Dokumen -->
     <div class="footer">
-        <p>Dokumen ini digenerate secara otomatis oleh sistem Kantor Booking</p>
-        <p>{{ config('app.name') }} &copy; {{ date('Y') }}</p>
+        Surat bukti ini dihasilkan otomatis oleh Sistem Kantorlog.
     </div>
 </body>
 </html>

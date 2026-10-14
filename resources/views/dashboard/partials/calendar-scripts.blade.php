@@ -6,22 +6,31 @@
         }
 
         .fc .fc-button-primary {
-            background-color: #4f46e5;
-            border-color: #4f46e5;
+            background-color: #063a68;
+            border-color: #063a68;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            padding: 0.4rem 0.85rem;
+            text-transform: capitalize;
         }
 
         .fc .fc-button-primary:hover {
-            background-color: #4338ca;
-            border-color: #4338ca;
+            background-color: #042544;
+            border-color: #042544;
         }
 
         .fc .fc-button-primary:not(:disabled).fc-button-active {
-            background-color: #4338ca;
-            border-color: #4338ca;
+            background-color: #0284c7;
+            border-color: #0284c7;
         }
 
         .fc-event {
             cursor: pointer;
+            border-radius: 4px;
+            padding: 2px 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
         }
     </style>
 @endpush
@@ -59,9 +68,13 @@
                 }
             }
 
-            function initCalendar() {
+            window.initKantorCalendar = function() {
                 const calendarEl = document.getElementById('calendar');
-                if (!calendarEl || calendar) return;
+                if (!calendarEl) return;
+                if (calendar) {
+                    calendar.render();
+                    return;
+                }
 
                 calendar = new FullCalendar.Calendar(calendarEl, {
                     initialView: 'dayGridMonth',
@@ -79,6 +92,8 @@
                     },
                     events: function(info, successCallback, failureCallback) {
                         const url = new URL('{{ route('calendar.bookings') }}', window.location.origin);
+                        url.searchParams.append('start', info.startStr);
+                        url.searchParams.append('end', info.endStr);
                         if (currentAssetFilter) {
                             url.searchParams.append('asset_id', currentAssetFilter);
                         }
@@ -93,61 +108,50 @@
                     },
                     eventClick: function(info) {
                         const props = info.event.extendedProps;
-                        const startDate = new Date(info.event.start).toLocaleDateString('id-ID', {
-                            weekday: 'long',
+                        const startDate = new Date(info.event.start).toLocaleString('id-ID', {
+                            weekday: 'short',
                             year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
                         });
-                        const endDate = new Date(info.event.end).toLocaleDateString('id-ID', {
-                            weekday: 'long',
+                        const endDate = new Date(info.event.end).toLocaleString('id-ID', {
+                            weekday: 'short',
                             year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
                         });
 
-                        const component = Alpine.$data(document.querySelector('[x-data]'));
-                        if (component) {
-                            component.eventDetail = {
-                                asset_name: props.asset_name || 'N/A',
-                                user_name: props.user_name || 'N/A',
-                                status: props.status || 'N/A',
-                                date_range: `${startDate} - ${endDate}`,
-                                reason: props.reason || ''
-                            };
-                            component.showEventModal = true;
-                        }
+                        window.dispatchEvent(new CustomEvent('calendar-event-selected', {
+                            detail: {
+                                asset_name: props.asset_name || info.event.title,
+                                is_owner: props.is_owner || false,
+                                status: props.status || 'Aktif',
+                                status_color: props.status_color || 'info',
+                                date_range: `${startDate} s/d ${endDate}`,
+                                reason: props.reason || 'Peminjaman operasional'
+                            }
+                        }));
                     },
                     eventDidMount: function(info) {
-                        info.el.title = `${info.event.extendedProps.asset_name} - ${info.event.extendedProps.user_name}`;
+                        info.el.title = `${info.event.title}`;
                     }
                 });
 
                 calendar.render();
-            }
+            };
 
-            const calendarContainer = document.querySelector('[x-data]');
-            if (calendarContainer) {
-                const observer = new MutationObserver(function(mutations) {
-                    mutations.forEach(function(mutation) {
-                        if (mutation.attributeName === 'style' || mutation.attributeName === 'x-show') {
-                            const calendarSection = document.querySelector('#calendar')?.closest('[x-show]');
-                            if (calendarSection && calendarSection.style.display !== 'none') {
-                                setTimeout(() => {
-                                    initCalendar();
-                                }, 100);
-                            }
-                        }
-                    });
+            const calendarParent = document.querySelector('[x-show="showCalendar"]');
+            if (calendarParent) {
+                const observer = new MutationObserver(function() {
+                    if (calendarParent.style.display !== 'none') {
+                        setTimeout(() => window.initKantorCalendar(), 50);
+                    }
                 });
-
-                const calendarParent = document.querySelector('[x-show="showCalendar"]');
-                if (calendarParent) {
-                    observer.observe(calendarParent, {
-                        attributes: true,
-                        attributeOldValue: true
-                    });
-                }
+                observer.observe(calendarParent, { attributes: true, attributeFilter: ['style'] });
             }
 
             loadAssets();
