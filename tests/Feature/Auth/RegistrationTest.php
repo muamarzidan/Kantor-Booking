@@ -1,19 +1,14 @@
 <?php
 
-test('registration screen can be rendered', function () {
+test('registration is disabled for public users', function () {
     $response = $this->get('/register');
+    $response->assertNotFound();
 
-    $response->assertStatus(200);
-});
-
-test('new users can register', function () {
-    $response = $this->post('/register', [
+    $postResponse = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $postResponse->assertNotFound();
 });
