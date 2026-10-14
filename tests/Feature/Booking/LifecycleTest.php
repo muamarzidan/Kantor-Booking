@@ -39,3 +39,35 @@ test('menjalankan siklus peminjaman lengkap: pending -> approved -> overdue -> r
     $this->artisan('assets:update-status')->assertSuccessful();
     expect($asset->fresh()->status)->toBe(AssetStatus::AVAILABLE);
 });
+
+test('aset yang sedang aktif dipinjam tidak dapat dihapus', function () {
+    $user = User::factory()->create();
+    $asset = Asset::factory()->create(['status' => AssetStatus::BORROWED]);
+
+    Booking::factory()->approved()->create([
+        'asset_id' => $asset->id,
+        'user_id' => $user->id,
+        'status' => BookingStatus::APPROVED,
+    ]);
+
+    expect(fn () => $asset->delete())
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $this->assertNotSoftDeleted($asset);
+});
+
+test('aset yang semua peminjamannya sudah selesai dapat dihapus', function () {
+    $user = User::factory()->create();
+    $asset = Asset::factory()->create(['status' => AssetStatus::AVAILABLE]);
+
+    Booking::factory()->create([
+        'asset_id' => $asset->id,
+        'user_id' => $user->id,
+        'status' => BookingStatus::RETURNED,
+    ]);
+
+    $asset->delete();
+
+    $this->assertSoftDeleted($asset);
+});
+

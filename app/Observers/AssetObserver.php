@@ -26,6 +26,23 @@ class AssetObserver
         AuditLogger::log('asset.updated', $asset, $oldValues, $changes);
     }
 
+    public function deleting(Asset $asset): void
+    {
+        $hasActiveBookings = $asset->bookings()
+            ->whereIn('status', [
+                \App\Enums\BookingStatus::PENDING,
+                \App\Enums\BookingStatus::APPROVED,
+                \App\Enums\BookingStatus::OVERDUE,
+            ])
+            ->exists();
+
+        if ($hasActiveBookings || $asset->status === \App\Enums\AssetStatus::BORROWED) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'asset' => "Aset '{$asset->name}' tidak dapat dihapus karena sedang dalam masa peminjaman aktif atau memiliki permohonan yang masih berjalan.",
+            ]);
+        }
+    }
+
     public function deleted(Asset $asset): void
     {
         AuditLogger::log('asset.deleted', $asset, $asset->getAttributes(), null);

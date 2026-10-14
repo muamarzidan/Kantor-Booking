@@ -23,6 +23,7 @@ class BookingFactory extends Factory
         $endDate = (clone $startDate)->addHours(fake()->numberBetween(2, 6));
 
         return [
+            'uuid' => (string) \Illuminate\Support\Str::uuid(),
             'user_id' => User::factory(),
             'asset_id' => Asset::factory(),
             'start_date' => $startDate,

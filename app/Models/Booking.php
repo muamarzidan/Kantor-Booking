@@ -18,6 +18,7 @@ class Booking extends Model
     use HasFactory;
 
     protected $fillable = [
+        'uuid',
         'user_id',
         'asset_id',
         'start_date',
@@ -31,6 +32,15 @@ class Booking extends Model
         'overdue_at',
         'returned_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking) {
+            if (empty($booking->uuid)) {
+                $booking->uuid = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+    }
 
     protected function casts(): array
     {

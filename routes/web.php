@@ -25,7 +25,8 @@ Route::post('/admin/login', [AdminGateController::class, 'verify'])
     ->name('admin.gate.verify');
 
 // Public Digital Verification Route (QR Code target)
-Route::get('/verify-booking/{booking}', [UserDashboardController::class, 'verifyBooking'])
+Route::get('/verify-booking/{booking:uuid}', [UserDashboardController::class, 'verifyBooking'])
+    ->whereUuid('booking')
     ->middleware('throttle:60,1')
     ->name('booking.verify');
 

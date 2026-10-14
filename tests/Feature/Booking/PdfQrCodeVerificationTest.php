@@ -60,7 +60,7 @@ test('halaman verifikasi publik dapat diakses tanpa login dan menampilkan data p
         'reason' => 'Pelatihan AI Developer Kantor',
     ]);
 
-    $response = $this->get("/verify-booking/{$booking->id}");
+    $response = $this->get(route('booking.verify', $booking));
 
     $response->assertOk()
         ->assertSee('Rian Hidayat')
@@ -76,8 +76,15 @@ test('halaman verifikasi publik menampilkan status pembatalan jika peminjaman di
         'user_id' => $user->id,
     ]);
 
-    $response = $this->get("/verify-booking/{$booking->id}");
+    $response = $this->get(route('booking.verify', $booking));
 
     $response->assertOk()
         ->assertSee('DOKUMEN TIDAK BERLAKU');
+});
+
+test('halaman verifikasi publik menolak akses dengan ID integer sekuensial untuk mencegah IDOR', function () {
+    $booking = Booking::factory()->approved()->create();
+
+    $this->get("/verify-booking/{$booking->id}")->assertNotFound();
+    $this->get("/verify-booking/1")->assertNotFound();
 });
